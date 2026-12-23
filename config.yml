@@ -1,0 +1,59 @@
+# Settings for seo-hijack-detector.py. Keep regexes in single quotes.
+defaults:
+  url_file: domains.txt
+  output: scan_results.json
+  workers: 25
+  timeout: 10
+headers:
+  User-Agent: Mozilla/5.0 (Linux; Android 11; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.159 Mobile Safari/537.36
+  Accept: text/html,application/xhtml+xml,*/*;q=0.8
+  Referer: https://www.google.com/search?q=gambling+sites+india
+indicators:
+  Hex decoding function: function\s+[Dd]\s*\([^)]*\)\s*\{[^}]*match\s*\(\s*/\.\./g
+  Chinese tracker: (sdk\.51\.la|51\.la|cnzz|umeng)
+  Fake 404 redirect: <title>\s*404[^<]*</title>.*?<script\b[^>]*>.*?(?:location\.replace|window\.location|\bgo\s*\()
+  JS redirect: (location\.replace\s*\(|window\.location(?:\.href)?\s*=(?!=)|location\.href\s*=(?!=)|\bgo\s*\()
+  Storage-based tracking: (localStorage|sessionStorage)\.(setItem|getItem)
+  Beacon tracking: navigator\.sendBeacon|fetch\s*\([^)]*keepalive
+  Cloaking (noindex+redir): <meta[^>]*noindex[^>]*nofollow[^>]*>.*?<script\b[^>]*>.*?location\s*(?:\.|=)
+info_only:
+- Beacon tracking
+- JS redirect
+- Storage-based tracking
+- Cloaking (noindex+redir)
+malicious_domains:
+- pipescast.org
+- safenewtz.com
+- google-cloud-api.com
+- jeahxuwy.com
+- inonline.games
+- pipecast.org
+suspicious_tlds:
+- .top
+- .xyz
+- .club
+- .online
+- .site
+- .win
+- .bid
+- .loan
+- .date
+- .men
+- .pw
+- .space
+trackers:
+- sdk\.51\.la
+- cnzz\.com
+- umeng\.com
+- google-analytics\.com
+- gtag\.com
+- googletagmanager\.com
+redirect_patterns:
+- location\.href\s*=\s*['\"]([^'\"]+)['\"]
+- location\.replace\s*\(\s*['\"]([^'\"]+)['\"]
+- window\.location\s*=\s*['\"]([^'\"]+)['\"]
+redirect_skip:
+- /favicon
+- .css
+- .js
+- 'data:'

@@ -4,8 +4,8 @@
 
 Built for investigating domains that have been hijacked via **SEO poisoning** — the "fake 404 + hidden JS redirect" pattern that serves gambling content to mobile visitors while showing a harmless 404 to everyone else.
 
-![Python](https://img.shields.io/badge/python-3.7%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 ![Dependencies](https://img.shields.io/badge/dependencies-requests-blue)
 
 ---
@@ -29,9 +29,9 @@ This tool automates the detection of all of the above.
 |---|---|
 | **Hex-encoded payloads** | Obfuscated URLs embedded as hex strings in JavaScript |
 | **Fake 404 pages** | A `<title>404</title>` page containing a hidden redirect script |
-| **JavaScript redirects** | `location.replace()`, `window.location`, `go()`, etc. |
+| **JavaScript redirects** | `location.replace()`, `window.location`, `go()`, etc. (context only) |
 | **Cloaking** | `noindex, nofollow` meta tags combined with redirect logic |
-| **Known malicious domains** | Built-in blocklist of confirmed scam hosts |
+| **Known malicious domains** | Blocklist in `config.yml`, including subdomains |
 | **Suspicious TLDs** | `.top`, `.xyz`, `.win`, `.bid`, `.loan`, `.pw`, and others |
 | **Trackers** | Chinese analytics SDKs (`sdk.51.la`, `cnzz`, `umeng`), plus GA/GTM |
 
@@ -46,7 +46,7 @@ This tool automates the detection of all of the above.
 │ https://example.com/apps-official-game
 │
 │ status             200
-│ redirect           https://ppe71.inonline.games
+│ redirect           https://ppe7l.inonline.games
 │ size               1600 bytes
 │
 │ indicators
@@ -57,8 +57,8 @@ This tool automates the detection of all of the above.
 │   • 1 hex-encoded string(s)
 │
 │ hex payload
-│   68747470733a2f2f70706537316...
-│     -> https://ppe71.inonline.games
+│   68747470733a2f2f7070653763...
+│     -> https://ppe7l.inonline.games
 └──────────────────────────────────────────────────────────────┘
 
 ┌─ CLEAN ─────────────────────────────────────────────────────┐
@@ -90,23 +90,37 @@ pip install -r requirements.txt
 
 ## Usage
 
-Add URLs to `gambling-urls.txt` in the project root, one URL per line:
+Add domains or URLs to `gambling-urls.txt`, one per line (`#` for comments):
 
 ```
-https://example.in/some-page
-https://another-site.edu/suspicious-path
-
-# Lines starting with # are ignored
-# https://commented-out-url.example
+example.com
+https://example.org/suspicious-path
 ```
 
-Run the scanner:
+Bare domains are scanned over both `http://` and `https://`.
 
 ```bash
-python seo-hijack-detector.py
+python seo-hijack-detector.py                          # scan gambling-urls.txt
+python seo-hijack-detector.py example.com              # scan one domain
+python seo-hijack-detector.py -f domains.txt -w 5      # custom list, 5 workers
+python seo-hijack-detector.py -k keywords.txt          # also try keyword paths
 ```
 
-Output prints to your terminal and is saved to `scan_results.json`.
+| Option | Purpose |
+|---|---|
+| `-f`, `--file` | Domain list |
+| `-o`, `--output` | JSON report (default `scan_results.json`) |
+| `--csv PATH` | Also write a CSV report |
+| `-w`, `--workers` | Parallel scans (default 10) |
+| `-t`, `--timeout` | Request timeout in seconds |
+| `-k`, `--keywords` | Try each word as a path on every site; only suspicious results are printed |
+| `-d`, `--debug` | Show exception and response details for failed requests |
+| `--verify` | Treat certificate failures as errors |
+| `-c`, `--config` | Alternative settings file |
+
+By default, a certificate verification failure is retried **without** verification and marked `TLS certificate not verified`.
+
+Reports can contain details of compromised systems. Do not commit them to a public repository.
 
 ---
 
@@ -114,15 +128,14 @@ Output prints to your terminal and is saved to `scan_results.json`.
 
 For each URL the scanner:
 
-1. **Fetches the page** using a mobile Android user-agent — scam pages frequently serve different content to mobile visitors
-2. **Checks HTTP status** for `3xx` redirects
-3. **Runs ~10 regex signatures** over the HTML for known scam patterns
-4. **Decodes hex strings** and checks if they resolve to URLs
-5. **Extracts inline JS redirects** and suspicious `<a href>` targets
-6. **Flags trackers** and **known-malicious domains**
-7. **Prints a color-coded box** and writes a JSON report
+1. **Fetches the page** with a mobile Android user-agent and a search-engine referrer, without following redirects
+2. **Matches the signatures** in `config.yml` against the HTML
+3. **Decodes hex strings** and keeps those that are readable URLs or paths
+4. **Extracts redirect URLs** from inline JavaScript
+5. **Checks every destination** against the blocklist and suspicious TLDs
+6. **Prints a result box** and writes a JSON report
 
-No headless browser required — it's a pure HTTP + regex scanner, fast enough to run over thousands of URLs.
+JavaScript redirects, storage use and beacons are reported as context and do not make a page suspicious alone. A cloaking or fake-404 match is also discounted when every extracted destination is on the same site.
 
 ---
 
@@ -143,34 +156,25 @@ The obvious redirect makes it detectable — that's what this tool looks for.
 
 ## Customization
 
-**Add malicious domains** — edit `MALICIOUS_DOMAINS` in `ScamDetector`:
+All detection settings are in `config.yml`: request headers, indicator patterns, `info_only` rules, blocklist, suspicious TLDs, trackers, redirect patterns and defaults.
 
-```python
-MALICIOUS_DOMAINS = {
-    "jeahxuwy.com", "inonline.games", "pipecast.org",
-    # add new ones here
-}
+```yaml
+malicious_domains:
+  - inonline.games      # subdomains are matched too
+  - your-new-domain.example
 ```
 
-**Add a new indicator** — edit `INDICATORS`:
-
-```python
-INDICATORS = {
-    # ...
-    "My new pattern": r"some-regex-here",
-}
-```
-
-**Change the user-agent** — edit `ANDROID_UA` at the top of the file.
+To make a noisy indicator informational, add its name under `info_only`. Keyword paths live in `keywords.txt`.
 
 ---
 
 ## Limitations
 
-- **Regex-based, not a browser.** Heavily obfuscated pages or sites that require JS execution to redirect may slip through. Pair with a headless browser (Playwright, Selenium) for those.
-- **Static blocklist.** `MALICIOUS_DOMAINS` is manually curated. Update it as you find new scam hosts.
-- **No threat-intel integration yet.** The `check_domain_reputation` method is a natural hook for VirusTotal, URLScan, or Google Safe Browsing APIs.
-- **Only inspects the first page.** Doesn't follow redirects or crawl linked pages.
+- **Regex-based, not a browser.** JavaScript is not executed and external `.js` files are not fetched.
+- **False positives and negatives happen.** Verify suspicious results in the page source. A clean result does not prove a site is safe.
+- **Static blocklist.** It is curated by hand.
+- **No threat-intel integration yet.**
+- **Only inspects the requested page.** It does not follow redirects or crawl links.
 
 ---
 
@@ -178,9 +182,9 @@ INDICATORS = {
 
 - [ ] VirusTotal / URLScan.io integration
 - [ ] Optional Playwright mode for JS-rendered redirects
-- [ ] CSV output alongside JSON
-- [ ] Config file (`config.yaml`) instead of editing constants
-- [ ] Concurrency with `asyncio` or `ThreadPoolExecutor`
+- [x] CSV output alongside JSON
+- [x] Config file instead of editing constants
+- [x] Concurrency with `ThreadPoolExecutor`
 - [ ] UI
 
 ---
@@ -207,8 +211,4 @@ The author takes no responsibility for misuse.
 
 ## License
 
-[MIT](LICENSE)
-
-
-
-
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Source-available, not an OSI open source license: it excludes Anthropic from the rights it grants.
