@@ -6,7 +6,7 @@ Built for investigating domains that have been hijacked via **SEO poisoning** �
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
-![Dependencies](https://img.shields.io/badge/dependencies-requests-blue)
+![Dependencies](https://img.shields.io/badge/dependencies-requests%20%7C%20PyYAML-blue)
 
 ---
 
@@ -37,9 +37,7 @@ This tool automates the detection of all of the above.
 
 ---
 
-## Screenshot
-
-<img width="1352" height="968" alt="image" src="https://github.com/user-attachments/assets/dca4bfbc-3e71-4922-90ed-fb7b9fc73e3a" />
+### Output
 
 ```
 ┌─ SUSPICIOUS ────────────────────────────────────────────────┐
@@ -120,8 +118,6 @@ python seo-hijack-detector.py -k keywords.txt          # also try keyword paths
 
 By default, a certificate verification failure is retried **without** verification and marked `TLS certificate not verified`.
 
-Reports can contain details of compromised systems. Do not commit them to a public repository.
-
 ---
 
 ## How it works
@@ -180,12 +176,12 @@ To make a noisy indicator informational, add its name under `info_only`. Keyword
 
 ## Roadmap
 
-- [ ] VirusTotal / URLScan.io integration
-- [ ] Optional Playwright mode for JS-rendered redirects
+- [ ] ~~VirusTotal / URLScan.io integration~~
+- [ ] ~~Optional Playwright mode for JS-rendered redirects~~
 - [x] CSV output alongside JSON
 - [x] Config file instead of editing constants
 - [x] Concurrency with `ThreadPoolExecutor`
-- [ ] UI
+- [ ] ~~UI~~
 
 ---
 
